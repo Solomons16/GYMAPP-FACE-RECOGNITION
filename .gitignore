@@ -1,0 +1,24 @@
+# Datos biométricos y entorno: NUNCA subir a repositorios ni entregar
+salomon.jpeg
+*.db
+venv/
+__pycache__/
+*.pyc
+modelos/.cache/
+modelos/anti_spoof/.cache/
+# Artefactos de pruebas locales (capturas_web tenía fotos de rostro: dato biométrico)
+capturas*/
+capturas_web/
+videos_prueba/
+_*.jpg
+_*.txt
+_*.mp4
+
+# Nueva estructura: datos/ (BD + capturas) NUNCA se comparte ni se versiona
+datos/
+# Modelos grandes: no se versionan (se re-descargan con herramientas/descargar_*.py)
+modelos/*.onnx
+modelos/*.task
+modelos/anti_spoof/*.onnx
+modelos/anti_spoof/*.tflite
+licencias/evidencia_minivision/*.pth
