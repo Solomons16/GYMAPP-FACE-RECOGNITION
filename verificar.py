@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-# verificar.py — cliente de CONSOLA del motor de verificación (motor_verificacion.py).
-# Toda la lógica de seguridad vive en el motor; aquí solo cámara/ventana/teclado.
+# verificar.py — punto de entrada de CONSOLA: pantalla de acceso (usa nucleo/motor_verificacion.py).
+# Toda la lógica de seguridad vive en nucleo/; aquí solo cámara/ventana/teclado.
 # Uso:
 #   python verificar.py                          # cámara 0, ventana
 #   python verificar.py 1                        # cámara índice 1
@@ -12,10 +12,10 @@ import time
 
 import cv2
 
-import comun
 import config
-import interfaz_cv
-from motor_verificacion import MotorVerificacion, log
+from interfaces import interfaz_cv
+from nucleo.motor_verificacion import MotorVerificacion, log
+from nucleo.repositorio import registrar_acceso
 
 
 def parsear_args():
@@ -25,7 +25,7 @@ def parsear_args():
     if "--headless" in args:
         i = args.index("--headless")
         headless = True
-        dir_cap = args[i + 1] if i + 1 < len(args) else "capturas"
+        dir_cap = args[i + 1] if i + 1 < len(args) else config.RUTA_CAPTURAS
         del args[i:i + 2]
     fuente = 0
     if args:
@@ -68,7 +68,7 @@ def main():
         ok, frame = cam.read()
         if not ok:
             if motor.estado == "VIDA" and motor.paso < 3:
-                comun.registrar_acceso(motor.con, None, "DENEGADO_SIN_PRUEBA_DE_VIDA")
+                registrar_acceso(motor.con, None, "DENEGADO_SIN_PRUEBA_DE_VIDA")
                 log("[FIN] Fuente terminada durante VIDA -> sin prueba de vida")
             log("Fin de la fuente de video.")
             break
@@ -98,7 +98,7 @@ def main():
     log("Verificación terminada.")
 
     import sqlite3
-    con2 = sqlite3.connect(comun.BD)
+    con2 = sqlite3.connect(config.RUTA_BD)
     log("\n-- accesos (últimos 10) --")
     for fila in con2.execute("SELECT id, persona_id, fecha, resultado FROM accesos ORDER BY id DESC LIMIT 10"):
         log(f"  {fila}")

@@ -1,7 +1,11 @@
 # -*- coding: utf-8 -*-
 # listar_camaras.py — lista las cámaras disponibles (índices 0..7) con resolución.
 # Uso:  venv\Scripts\python.exe herramientas\listar_camaras.py
+import os
+import sys
 import cv2
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # raíz del proyecto
 
 print("Cámaras detectadas por OpenCV:")
 for i in range(8):

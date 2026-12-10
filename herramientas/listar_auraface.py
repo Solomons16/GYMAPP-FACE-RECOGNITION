@@ -1,7 +1,12 @@
 # -*- coding: utf-8 -*-
 # PASO 1a: lista los archivos del repo fal/AuraFace-v1 (con tamaños)
 # y descarga su README para revisar la licencia ANTES de descargar el modelo.
+import os
+import sys
 from huggingface_hub import HfApi, hf_hub_download
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # raíz del proyecto
+import config
 
 REPO = "fal/AuraFace-v1"
 
@@ -17,9 +22,8 @@ readme_path = hf_hub_download(REPO, "README.md")
 with open(readme_path, encoding="utf-8", errors="replace") as f:
     texto = f.read()
 
-import os
-os.makedirs("licencias", exist_ok=True)
-with open(os.path.join("licencias", "auraface_readme.txt"), "w", encoding="utf-8") as f:
+os.makedirs(os.path.join(config.RAIZ, "licencias"), exist_ok=True)
+with open(os.path.join(config.RAIZ, "licencias", "auraface_readme.txt"), "w", encoding="utf-8") as f:
     f.write(texto)
 
 print("\n--- README (primeros 3500 caracteres) ---")

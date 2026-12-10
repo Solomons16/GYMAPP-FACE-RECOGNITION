@@ -1,13 +1,17 @@
 # -*- coding: utf-8 -*-
 # registrar_foto.py — registra un socio a partir de UNA foto.
 # Solo se guarda el vector (embedding) en SQLite; NUNCA la imagen.
+# Ejecutar desde la RAÍZ:  python herramientas/registrar_foto.py
 from datetime import date
 import os
+import sys
 
 import cv2
 
-import comun
-from comun import abrir_bd, crear_modelos, detectar_rostro, embedding, giro_cabeza
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # raíz del proyecto
+import config
+from nucleo.reconocimiento import crear_modelos, detectar_rostro, embedding, giro_cabeza
+from nucleo.repositorio import abrir_bd
 
 
 def main():
@@ -51,7 +55,7 @@ def main():
     pid = con.execute("SELECT id FROM personas WHERE nombre = ?", (nombre,)).fetchone()[0]
     con.close()
     print(f"OK: '{nombre}' registrado desde foto (id={pid}, vector {vec.shape[0]}-d, "
-          f"vence {vence}). Motor={comun.MOTOR} | BD={comun.BD}")
+          f"vence {vence}). Motor={config.MOTOR} | BD={config.RUTA_BD}")
 
 
 if __name__ == "__main__":

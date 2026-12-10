@@ -3,13 +3,19 @@
 # Pide nombre y fecha de vencimiento, captura 5 muestras del rostro con la cámara
 # (ESPACIO captura, ESC cancela) y guarda SOLO el vector promedio en SQLite.
 # Nunca guarda fotos de rostros.
+# Ejecutar desde la RAÍZ:  python herramientas/registrar.py
 from datetime import date
+
+import os
+import sys
 
 import cv2
 import numpy as np
 
-import comun
-from comun import abrir_bd, crear_modelos, detectar_rostro, embedding
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # raíz del proyecto
+import config
+from nucleo.reconocimiento import crear_modelos, detectar_rostro, embedding
+from nucleo.repositorio import abrir_bd
 
 MUESTRAS = 5  # número de muestras que se promedian
 
@@ -79,7 +85,7 @@ def main():
     con.commit()
     con.close()
     print(f"OK: '{nombre}' registrado con {MUESTRAS} muestras. Vence: {vence}. "
-          f"Motor: {comun.MOTOR} | BD: {comun.BD}")
+          f"Motor: {config.MOTOR} | BD: {config.RUTA_BD}")
 
 
 if __name__ == "__main__":

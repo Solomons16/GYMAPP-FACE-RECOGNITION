@@ -10,22 +10,26 @@ import cv2
 import numpy as np
 import onnxruntime as ort
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # raíz del proyecto
+import config
+
 
 def imagen_prueba():
     """Imagen con rostro para el benchmark: si hay una foto local en la raíz la usa;
     si no, descarga una pública temporal (se borra al final)."""
-    for cand in ("salomon.jpeg",):
-        if os.path.exists(cand):
-            return cv2.imread(cand)
+    cand = os.path.join(config.RAIZ, "salomon.jpeg")
+    if os.path.exists(cand):
+        return cv2.imread(cand)
     import urllib.request
+    tmp = os.path.join(config.RAIZ, "_lena_tmp.jpg")
     urllib.request.urlretrieve(
         "https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data/lena.jpg",
-        "_lena_tmp.jpg")
-    return cv2.imread("_lena_tmp.jpg")
+        tmp)
+    return cv2.imread(tmp)
 
-YUNET = "modelos/face_detection_yunet_2023mar.onnx"
-SFACE = "modelos/face_recognition_sface_2021dec.onnx"
-AURA = "modelos/auraface.onnx"
+YUNET = os.path.join(config.RUTA_MODELOS, "face_detection_yunet_2023mar.onnx")
+SFACE = os.path.join(config.RUTA_MODELOS, "face_recognition_sface_2021dec.onnx")
+AURA = os.path.join(config.RUTA_MODELOS, "auraface.onnx")
 
 det = cv2.FaceDetectorYN.create(YUNET, "", (320, 320), 0.85, 0.3, 5000)
 sf = cv2.FaceRecognizerSF.create(SFACE, "")
@@ -34,7 +38,7 @@ entrada = ses.get_inputs()[0].name
 
 
 def aura_feature(alineado):
-    """Mismo preprocesado que comun.ReconocedorAuraFace.feature."""
+    """Mismo preprocesado que nucleo.reconocimiento.ReconocedorAuraFace.feature."""
     img = cv2.cvtColor(alineado, cv2.COLOR_BGR2RGB).astype(np.float32)
     img = (img - 127.5) / 127.5
     img = img.transpose(2, 0, 1)[np.newaxis, ...]
@@ -96,6 +100,7 @@ else:
             break
     cam.release()
     cv2.destroyAllWindows()
-if os.path.exists("_lena_tmp.jpg"):
-    os.remove("_lena_tmp.jpg")
+_tmp = os.path.join(config.RAIZ, "_lena_tmp.jpg")
+if os.path.exists(_tmp):
+    os.remove(_tmp)
 print("fin prueba_camara")

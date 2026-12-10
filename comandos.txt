@@ -1,3 +1,0 @@
-cd c:\xampp\htdocs\GYMAPP-FACE-RECOGNITION
-venv\Scripts\activate.bat
-python verificar.py

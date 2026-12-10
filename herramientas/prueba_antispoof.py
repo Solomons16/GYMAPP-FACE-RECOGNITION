@@ -9,8 +9,8 @@ import urllib.request
 import cv2
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # raíz del proyecto
-import comun
-from antispoof import AntiSpoof, UMBRAL_SPOOF
+import config
+from nucleo.antispoof import AntiSpoof, UMBRAL_SPOOF
 
 
 def descarga(url, p):
@@ -20,7 +20,8 @@ def descarga(url, p):
 
 
 asf = AntiSpoof()
-det = cv2.FaceDetectorYN.create(comun.YUNET, "", (320, 320), 0.85, 0.3, 5000)
+det = cv2.FaceDetectorYN.create(os.path.join(config.RUTA_MODELOS, "face_detection_yunet_2023mar.onnx"),
+                                "", (320, 320), 0.85, 0.3, 5000)
 
 
 def probar_imagen(ruta, nombre):

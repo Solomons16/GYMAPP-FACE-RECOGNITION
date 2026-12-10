@@ -19,7 +19,10 @@ import cv2
 import numpy as np
 import onnxruntime as ort
 
-M = "modelos"
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # raíz del proyecto
+import config
+
+M = config.RUTA_MODELOS  # carpeta modelos/ de la raíz del proyecto
 YUNET = os.path.join(M, "face_detection_yunet_2023mar.onnx")
 SFACE = os.path.join(M, "face_recognition_sface_2021dec.onnx")
 AURA = os.path.join(M, "auraface.onnx")
@@ -31,13 +34,15 @@ ANTISPOOF_ONNX = os.path.join(M, "anti_spoof", "minifasnet_v2.onnx")
 def imagen_prueba():
     """Imagen con rostro para las pruebas: salomon.jpeg si existe en la raíz;
     si no (datos biométricos fuera de la carpeta), descarga una pública temporal."""
-    if os.path.exists("salomon.jpeg"):
-        return cv2.imread("salomon.jpeg")
+    ruta_local = os.path.join(config.RAIZ, "salomon.jpeg")
+    if os.path.exists(ruta_local):
+        return cv2.imread(ruta_local)
     import urllib.request
+    tmp = os.path.join(config.RAIZ, "_lena_tmp.jpg")
     urllib.request.urlretrieve(
         "https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data/lena.jpg",
-        "_lena_tmp.jpg")
-    return cv2.imread("_lena_tmp.jpg")
+        tmp)
+    return cv2.imread(tmp)
 
 resultados = []
 
@@ -140,8 +145,9 @@ try:
 except Exception as e:
     check("e) anti_spoof", False, repr(e))
 
-if os.path.exists("_lena_tmp.jpg"):  # limpia la imagen pública temporal de prueba
-    os.remove("_lena_tmp.jpg")
+_tmp = os.path.join(config.RAIZ, "_lena_tmp.jpg")
+if os.path.exists(_tmp):  # limpia la imagen pública temporal de prueba
+    os.remove(_tmp)
 
 print("\n=== RESUMEN ===")
 for n, ok in resultados:

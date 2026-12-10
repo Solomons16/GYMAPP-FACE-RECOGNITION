@@ -1,53 +1,19 @@
 # -*- coding: utf-8 -*-
-# comun.py — lógica compartida de GYMAPP (detección, reconocimiento y base de datos)
-# Solo se usa OpenCV (FaceDetectorYN / FaceRecognizerSF) + onnxruntime.
+# reconocimiento.py — detección de rostro (YuNet), embedding (SFace/AuraFace),
+# similitud coseno (buscar_persona) y prueba de vida por parpadeo (MediaPipe).
 # NUNCA se guardan fotos de rostros: solo el vector (embedding) en SQLite.
 import os
-import sqlite3
-import threading
-from datetime import date, datetime
-
-# Lock global para serializar escrituras a la BD desde varios hilos (cámara + HTTP)
-_LOCK_BD = threading.Lock()
 
 import cv2
 import numpy as np
 import onnxruntime as ort
 
-# Motor de reconocimiento activo. Cambia a "sface" si quieres usar solo SFace.
-MOTOR = "auraface"
+import config  # la raíz del proyecto está en sys.path al ejecutar desde la raíz
 
-# Una base de datos por motor, porque los vectores no son compatibles entre modelos.
-BD = f"gymapp_facial_{MOTOR}.db"
-
-# Umbral de similitud coseno por motor (calibrar después con datos reales).
-UMBRALES = {"sface": 0.363, "auraface": 0.35}
-UMBRAL = UMBRALES[MOTOR]
-
-# Rutas de los modelos (carpeta modelos/ junto a este archivo)
-CARPETA = os.path.dirname(os.path.abspath(__file__))
-YUNET = os.path.join(CARPETA, "modelos", "face_detection_yunet_2023mar.onnx")
-SFACE = os.path.join(CARPETA, "modelos", "face_recognition_sface_2021dec.onnx")
-AURAFACE = os.path.join(CARPETA, "modelos", "auraface.onnx")
-
-
-def abrir_bd():
-    """Abre (o crea) la base de datos SQLite y devuelve la conexión.
-    check_same_thread=False: la conexión se comparte entre el hilo de cámara y el del servidor HTTP."""
-    con = sqlite3.connect(BD, check_same_thread=False)
-    con.execute("""CREATE TABLE IF NOT EXISTS personas (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        nombre TEXT NOT NULL,
-        embedding BLOB NOT NULL,
-        vence TEXT NOT NULL,
-        activo INTEGER NOT NULL DEFAULT 1)""")
-    con.execute("""CREATE TABLE IF NOT EXISTS accesos (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        persona_id INTEGER,
-        fecha TEXT NOT NULL,
-        resultado TEXT NOT NULL)""")
-    con.commit()
-    return con
+# Rutas de los modelos (carpeta modelos/ de la raíz del proyecto)
+YUNET = os.path.join(config.RUTA_MODELOS, "face_detection_yunet_2023mar.onnx")
+SFACE = os.path.join(config.RUTA_MODELOS, "face_recognition_sface_2021dec.onnx")
+AURAFACE = os.path.join(config.RUTA_MODELOS, "auraface.onnx")
 
 
 class ReconocedorAuraFace:
@@ -74,12 +40,12 @@ class ReconocedorAuraFace:
 
 def crear_modelos():
     """Carga el detector YuNet y el reconocedor según MOTOR. Devuelve (detector, reconocedor)."""
-    for ruta in (YUNET, SFACE) + ((AURAFACE,) if MOTOR == "auraface" else ()):
+    for ruta in (YUNET, SFACE) + ((AURAFACE,) if config.MOTOR == "auraface" else ()):
         if not os.path.exists(ruta):
             raise FileNotFoundError(f"Falta el modelo: {ruta}")
     # Detector de rostros YuNet (entrada 320x320, score 0.85, nms 0.3, top 5000)
     detector = cv2.FaceDetectorYN.create(YUNET, "", (320, 320), 0.85, 0.3, 5000)
-    if MOTOR == "sface":
+    if config.MOTOR == "sface":
         reconocedor = cv2.FaceRecognizerSF.create(SFACE, "")
     else:
         # SFace se usa solo como alineador; el embedding lo saca AuraFace
@@ -135,28 +101,9 @@ def buscar_persona(con, vector):
         sim = float(np.dot(v, emb) / (np.linalg.norm(v) * np.linalg.norm(emb) + 1e-9))
         if mejor is None or sim > mejor[4]:
             mejor = (pid, nombre, vence, activo, sim)
-    if mejor is not None and mejor[4] >= UMBRAL:
+    if mejor is not None and mejor[4] >= config.UMBRAL:
         return mejor
     return None
-
-
-def membresia_vigente(vence, activo):
-    """True si la persona está activa y su membresía no ha vencido (fecha >= hoy)."""
-    if not activo:
-        return False
-    try:
-        return date.fromisoformat(vence) >= date.today()
-    except (ValueError, TypeError):
-        return False
-
-
-def registrar_acceso(con, persona_id, resultado):
-    """Guarda un evento de acceso en la tabla accesos (seguro entre hilos)."""
-    with _LOCK_BD:
-        con.execute(
-            "INSERT INTO accesos (persona_id, fecha, resultado) VALUES (?, ?, ?)",
-            (persona_id, datetime.now().isoformat(timespec="seconds"), resultado))
-        con.commit()
 
 
 # ---------------------------------------------------------------------------
@@ -169,7 +116,7 @@ import mediapipe as mp
 from mediapipe.tasks import python as mp_tasks_python
 from mediapipe.tasks.python import vision as mp_vision
 
-FACE_LANDMARKER = os.path.join(CARPETA, "modelos", "face_landmarker.task")
+FACE_LANDMARKER = os.path.join(config.RUTA_MODELOS, "face_landmarker.task")
 
 # Landmarks de párpados (FaceLandmarker, 478 puntos), 4 por ojo:
 # [canto externo, párpado superior, párpado inferior, canto interno]

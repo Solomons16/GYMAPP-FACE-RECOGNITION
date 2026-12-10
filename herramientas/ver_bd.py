@@ -1,11 +1,15 @@
 # -*- coding: utf-8 -*-
-# ver_bd.py — muestra el contenido de la base de datos GYMAPP
+# ver_bd.py — muestra el contenido de la base de datos GYMAPP (datos/)
+# Ejecutar desde la RAÍZ:  python herramientas/ver_bd.py
+import os
+import sys
 import sqlite3
 
-import comun
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # raíz del proyecto
+import config
 
-con = sqlite3.connect(comun.BD)
-print("BD:", comun.BD, "| MOTOR:", comun.MOTOR, "| UMBRAL:", comun.UMBRAL)
+con = sqlite3.connect(config.RUTA_BD)
+print("BD:", config.RUTA_BD, "| MOTOR:", config.MOTOR, "| UMBRAL:", config.UMBRAL)
 print("\n-- personas --")
 for pid, nombre, blob, vence, activo in con.execute(
         "SELECT id, nombre, embedding, vence, activo FROM personas"):

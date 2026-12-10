@@ -4,8 +4,10 @@
 # Ejecutar desde la RAÍZ:  venv\Scripts\python.exe herramientas\licencias_paquetes.py
 import os
 import re
+import sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # raíz del proyecto
+sys.path.insert(0, RAIZ)  # por si este script importara módulos del proyecto
 SP = os.path.join(RAIZ, "venv", "Lib", "site-packages")
 
 

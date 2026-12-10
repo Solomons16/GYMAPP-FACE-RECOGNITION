@@ -14,8 +14,8 @@ import cv2
 import numpy as np
 import onnxruntime as ort
 
-CARPETA = os.path.dirname(os.path.abspath(__file__))
-MODELO = os.path.join(CARPETA, "modelos", "anti_spoof", "minifasnet_v2.onnx")
+import config  # la raíz del proyecto está en sys.path al ejecutar desde la raíz
+MODELO = os.path.join(config.RUTA_MODELOS, "anti_spoof", "minifasnet_v2.onnx")
 UMBRAL_SPOOF = 0.5      # puntaje mínimo de "real" (índice 1) para pasar; 0.5 según impl. referencia
 ESCALA_RECORTE = 2.7    # margen alrededor del rectángulo de YuNet (escala 2.7 según Minivision)
 TAM = 80                # el modelo espera 80x80
@@ -64,7 +64,7 @@ class AntiSpoof:
 
 
 def asegurar_tabla_pruebas(bd_path):
-    """Crea la tabla pruebas_vida si no existe (no toca comun.py)."""
+    """Crea la tabla pruebas_vida si no existe (no toca el resto del nucleo)."""
     con = sqlite3.connect(bd_path)
     con.execute("""CREATE TABLE IF NOT EXISTS pruebas_vida (
         id INTEGER PRIMARY KEY AUTOINCREMENT,

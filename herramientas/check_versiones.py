@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # Verifica que las librerías se importan y muestra sus versiones.
+import os
+import sys
 import importlib
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # raíz del proyecto
 
 for nombre in ["cv2", "numpy", "onnxruntime", "mediapipe", "huggingface_hub"]:
     try:

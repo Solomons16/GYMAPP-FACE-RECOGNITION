@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # motor_verificacion.py — MOTOR de la puerta: máquina de estados movida desde verificar.py
 # La lógica de seguridad (umbrales, retos, anti-spoof, membresía, puerta) NO cambió.
-# Expone procesar_cuadro(frame) -> (frame_dibujado, info) para consola y web.
+# Expone procesar_cuadro(frame) -> info para consola (verificar.py) y web.
 import os
 import time
 from collections import deque
@@ -9,11 +9,13 @@ from collections import deque
 import cv2
 import numpy as np
 
-import comun
-from comun import (abrir_bd, crear_modelos, detectar_rostro, embedding, giro_cabeza,
-                   buscar_persona, membresia_vigente, registrar_acceso, DetectorParpadeo)
-from puerta import abrir_puerta
-from antispoof import AntiSpoof, UMBRAL_SPOOF, asegurar_tabla_pruebas, registrar_prueba
+import config
+from nucleo.reconocimiento import (crear_modelos, detectar_rostro, embedding, giro_cabeza,
+                                    buscar_persona, DetectorParpadeo)
+from nucleo.repositorio import abrir_bd, registrar_acceso
+from nucleo.membresia import membresia_vigente
+from nucleo.puerta import abrir_puerta
+from nucleo.antispoof import AntiSpoof, UMBRAL_SPOOF, asegurar_tabla_pruebas, registrar_prueba
 
 ESPERANDO = "ESPERANDO"
 VIDA = "VIDA"
@@ -75,7 +77,7 @@ class MotorVerificacion:
         self.detector, self.reconocedor = crear_modelos()
         self.parpadeador = DetectorParpadeo()
         self.asf = AntiSpoof()
-        asegurar_tabla_pruebas(comun.BD)
+        asegurar_tabla_pruebas(config.RUTA_BD)
         self.on_captura = None  # hook opcional: fn(frame, tag) para capturas headless
         self._iniciar_estado()
 
@@ -281,7 +283,7 @@ class MotorVerificacion:
                     sm_ult = np.mean(self.cola_spoof, axis=0)
                     codigo = self._decidir_spoof(sm_ult, mov)
                     try:
-                        registrar_prueba(comun.BD, codigo, self.ultimo_score)
+                        registrar_prueba(config.RUTA_BD, codigo, self.ultimo_score)
                     except Exception as e:
                         log(f"[BD] error en registrar_prueba: {e}")
                     mov_txt = "None" if mov is None else f"{mov:.1f}"
@@ -313,7 +315,7 @@ class MotorVerificacion:
                     if self.estado == VIDA and ahora - self.inicio > TIEMPO_VIDA and self.paso < N_RETOS:
                         log("[VIDA] tiempo agotado -> sin prueba de vida")
                         try:
-                            registrar_prueba(comun.BD, "DENEGADO_SIN_PRUEBA_DE_VIDA", self.ultimo_score)
+                            registrar_prueba(config.RUTA_BD, "DENEGADO_SIN_PRUEBA_DE_VIDA", self.ultimo_score)
                         except Exception as e:
                             log(f"[BD] error en registrar_prueba: {e}")
                         self._ir_resultado("DENEGADO_SIN_PRUEBA_DE_VIDA")
@@ -342,7 +344,7 @@ class MotorVerificacion:
                     sm_ult = np.mean(self.cola_spoof, axis=0)
                     codigo = self._decidir_spoof(sm_ult, mov)
                     try:
-                        registrar_prueba(comun.BD, codigo, self.ultimo_score)
+                        registrar_prueba(config.RUTA_BD, codigo, self.ultimo_score)
                     except Exception as e:
                         log(f"[BD] error en registrar_prueba: {e}")
                     mov_txt = "None" if mov is None else f"{mov:.1f}"
@@ -354,7 +356,7 @@ class MotorVerificacion:
                     encontrado = buscar_persona(self.con, vec)
                     self.t_respuesta = (time.perf_counter() - t0) * 1000  # ms de respuesta
                     if encontrado is None:
-                        log(f"[RECONOCER] no registrado (sim máx < {comun.UMBRAL})")
+                        log(f"[RECONOCER] no registrado (sim máx < {config.UMBRAL})")
                         self._ir_resultado("DENEGADO_NO_REGISTRADO")
                     else:
                         pid, nombre, vence, activo, sim = encontrado

@@ -1,15 +1,19 @@
 # -*- coding: utf-8 -*-
 # Descarga el modelo face_landmarker.task (MediaPipe Tasks) a modelos/
 import os
+import sys
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # raíz del proyecto
+import config
 
 URLS = [
     "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
     "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task",
 ]
 
-destino = os.path.join("modelos", "face_landmarker.task")
-os.makedirs("modelos", exist_ok=True)
+destino = os.path.join(config.RUTA_MODELOS, "face_landmarker.task")
+os.makedirs(config.RUTA_MODELOS, exist_ok=True)
 
 for url in URLS:
     try:
