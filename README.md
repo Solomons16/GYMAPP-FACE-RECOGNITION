@@ -12,7 +12,6 @@ requirements.txt    -> dependencias (pip freeze del venv)
 config.py           -> configuración y RUTAS relativas a la raíz (RAIZ, RUTA_MODELOS,
                        RUTA_BD, RUTA_CAPTURAS, MOTOR, UMBRAL, CAMARA_INDICE, RESOLUCION)
 verificar.py        -> PUNTO DE ENTRADA: pantalla de acceso en consola (cámara)
-comandos.txt        -> comandos rápidos de uso
 nucleo/             -> lógica del sistema (paquete):
                        reconocimiento.py     (detección YuNet, embedding SFace/AuraFace, similitud, parpadeo)
                        repositorio.py        (BD SQLite en datos/, WAL + Lock: abrir_bd, registrar_acceso)
