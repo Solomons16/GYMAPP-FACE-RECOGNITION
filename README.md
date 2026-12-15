@@ -1,142 +1,241 @@
-# GYMAPP — Control de acceso facial para gimnasio (prototipo)
+# GYMAPP-FACE-RECOGNITION
 
-Reconocimiento facial con **OpenCV (YuNet + SFace)** y **AuraFace (onnxruntime)** +
-**MediaPipe FaceLandmarker** para la prueba de vida. Solo se guardan **vectores
-(embeddings) en SQLite**, nunca fotos de rostros.
+Sistema de control de acceso facial para gimnasios. Prototipo funcional desarrollado como proyecto de grado.
 
-## Estructura
+## Descripcion
+
+Implementacion de reconocimiento facial con deteccion de vida (liveness detection) y anti-spoofing pasivo. El sistema utiliza una arquitectura modular en Python con los siguientes componentes principales:
+
+- **Deteccion facial**: YuNet (OpenCV)
+- **Extraccion de embeddings**: SFace (OpenCV) o AuraFace (ONNX Runtime)
+- **Prueba de vida activa**: MediaPipe FaceLandmarker (deteccion de parpadeo y giros de cabeza)
+- **Anti-spoofing pasivo**: MiniFASNetV2 (clasificacion foto/video/persona real)
+- **Base de datos**: SQLite local (solo vectores de embeddings, nunca imagenes)
+- **Interfaz**: Consola con HUD OpenCV
+
+## Estructura del Proyecto
+
 ```
-README.md           -> este documento
-requirements.txt    -> dependencias (pip freeze del venv)
-.gitignore          -> datos/, modelos grandes, venv/, __pycache__/, *.pyc, capturas...
-config.py           -> configuración y RUTAS relativas a la raíz (RAIZ, RUTA_MODELOS,
-                       RUTA_BD, RUTA_CAPTURAS, MOTOR, UMBRAL, CAMARA_INDICE, RESOLUCION)
-verificar.py        -> PUNTO DE ENTRADA: pantalla de acceso en consola (cámara)
-nucleo/             -> lógica del sistema (paquete):
-                       reconocimiento.py     (detección YuNet, embedding SFace/AuraFace, similitud, parpadeo)
-                       repositorio.py        (BD SQLite en datos/, WAL + Lock: abrir_bd, registrar_acceso)
-                       membresia.py          (membresia_vigente)
-                       motor_verificacion.py (máquina de estados de la puerta)
-                       antispoof.py          (MiniFASNetV2: real / foto / video)
-                       puerta.py             (relé GPIO 17 en Raspberry; [SIMULADO] en PC)
-interfaces/         -> interfaz_cv.py (ventana OpenCV / HUD de verificar.py)
-herramientas/       -> registrar.py, registrar_foto.py, ver_bd.py, prueba_antispoof.py
-                       + diagnóstico y (re)descarga de modelos (ejecutar desde la raíz):
-                       verificar_modelos.py, prueba_camara.py, listar_camaras.py,
-                       check_versiones.py, listar_auraface.py, descargar_modelos.py,
-                       descargar_face_landmarker.py, descargar_anti_spoof.py, licencias_paquetes.py
-modelos/            -> auraface.onnx, face_detection_yunet_2023mar.onnx,
-                       face_recognition_sface_2021dec.onnx, face_landmarker.task,
-                       anti_spoof/ (silentface.tflite + minifasnet_v2.onnx, apache-2.0)
-licencias/          -> LICENCIAS_GYMAPP.pdf, LICENCIAS_MODELOS.md, auraface_readme.txt,
-                       evidencia_minivision/ (LICENSE_minivision.txt + peso original .pth)
-datos/              -> NO SE COMPARTE NI SE VERSIONA (ver .gitignore): la BD
-                       gymapp_facial_<motor>.db (vectores = dato biométrico) y capturas/
-docs/               -> documentación adicional
-venv/               -> entorno virtual (Python 3.11)
+GYMAPP-FACE-RECOGNITION/
+├── README.md                 # Este documento
+├── LICENSE                   # Licencia de uso restringido
+├── requirements.txt          # Dependencias Python
+├── config.py                 # Configuracion central (rutas, umbrales, camara)
+├── verificar.py              # Punto de entrada: control de acceso en vivo
+├── .gitignore                # Exclusiones: datos/, modelos grandes, venv/, __pycache__/
+├── nucleo/                   # Logica del sistema (paquete Python)
+│   ├── __init__.py
+│   ├── reconocimiento.py     # Deteccion, embeddings, similitud, parpadeo
+│   ├── repositorio.py        # BD SQLite (WAL, thread-safe)
+│   ├── membresia.py          # Vigencia de membresias
+│   ├── motor_verificacion.py # Maquina de estados de la puerta
+│   ├── antispoof.py          # MiniFASNetV2 (anti-spoofing pasivo)
+│   └── puerta.py             # Control de rele GPIO (simulado en PC)
+├── interfaces/
+│   └── interfaz_cv.py        # Ventana OpenCV / HUD
+```
+├── herramientas/             # Scripts de utilidad (ejecutar desde la raiz)
+│   ├── registrar.py          # Registro de socio con camara (5 muestras)
+│   ├── registrar_foto.py     # Registro desde archivo de imagen
+│   ├── ver_bd.py             # Visualizar contenido de la BD
+│   ├── prueba_antispoof.py   # Test de anti-spoofing
+│   ├── verificar_modelos.py  # Verifica carga de todos los modelos
+│   ├── prueba_camara.py      # Test de camara con tiempos
+│   ├── listar_camaras.py     # Indices de camara disponibles
+│   ├── check_versiones.py    # Versiones de dependencias
+│   ├── listar_auraface.py    # Info del modelo AuraFace
+│   ├── descargar_modelos.py  # Descarga modelos ONNX
+│   ├── descargar_face_landmarker.py
+│   ├── descargar_anti_spoof.py
+│   └── licencias_paquetes.py # Genera tabla de licencias de dependencias
+├── modelos/                  # Modelos ONNX/TFLite (NO versionados)
+│   ├── face_detection_yunet_2023mar.onnx
+│   ├── face_recognition_sface_2021dec.onnx
+│   ├── auraface.onnx
+│   ├── face_landmarker.task
+│   └── anti_spoof/
+│       ├── minifasnet_v2.onnx
+│       └── silentface.tflite
+├── licencias/                # Documentacion de licencias
+│   ├── LICENCIAS_MODELOS.md  # Tabla detallada de licencias de modelos
+│   ├── auraface_readme.txt   # Ficha tecnica AuraFace (Apache-2.0)
+│   └── evidencia_minivision/ # Licencia original MiniFASNetV2
+└── datos/                    # NO SE VERSIONA (ver .gitignore)
+    ├── gymapp_facial_<motor>.db  # BD SQLite con embeddings
+    └── capturas/             # Frames modo headless
+```
+
+## Requisitos
+
+- Python 3.11+
+- Windows / Linux / Raspberry Pi OS
+- Camara web (indice 0 por defecto)
+
+Dependencias principales (ver `requirements.txt`):
+- opencv-contrib-python >= 4.8
+- mediapipe >= 1.2
+- onnxruntime >= 1.16
+- numpy >= 1.24
+
+## Instalacion
+
+```bash
+# Clonar repositorio
+git clone <url-del-repositorio>
+cd GYMAPP-FACE-RECOGNITION
+
+# Crear entorno virtual
+python -m venv venv
+venv\Scripts\activate        # Windows
+# source venv/bin/activate   # Linux/macOS
+
+# Instalar dependencias
+pip install -r requirements.txt
+
+# Descargar modelos (requerido antes del primer uso)
+python herramientas/descargar_modelos.py
+python herramientas/descargar_face_landmarker.py
+python herramientas/descargar_anti_spoof.py
+
+# Verificar que todos los modelos cargan correctamente
+python herramientas/verificar_modelos.py
+# Debe salir: TODO OK
 ```
 
 ## Uso
-### Consola (cámara) — ejecutar SIEMPRE desde la RAÍZ del proyecto
-```bat
-cd c:\xampp\htdocs\GYMAPP-FACE-RECOGNITION
-venv\Scripts\activate
 
-python verificar.py                              :: PUNTO DE ENTRADA: control de acceso en vivo (webcam índice 0; otra: python verificar.py <índice>)
-python verificar.py video.mp4                    :: prueba con un archivo de video
-python verificar.py video.mp4 --headless DIR     :: sin ventana: guarda PNG en DIR (por defecto datos\capturas\)
-python herramientas\registrar.py                 :: registrar socio con la cámara (ESPACIO x5, ESC cancela)
-python herramientas\registrar_foto.py            :: registrar socio desde foto (ruta, nombre, AAAA-MM-DD)
-python herramientas\ver_bd.py                    :: ver la BD (datos\gymapp_facial_<motor>.db)
+### Control de acceso (punto de entrada principal)
 
-# Diagnóstico (desde la raíz, con el venv activo):
-python herramientas\verificar_modelos.py         :: verifica que todos los modelos cargan (debe terminar en TODO OK)
-python herramientas\prueba_camara.py              :: webcam en vivo + tiempos por cuadro (Q sale)
-python herramientas\prueba_camara.py <archivo>   :: prueba con una foto/video (Q sale)
-python herramientas\listar_camaras.py             :: índices de cámara disponibles
-python herramientas\prueba_antispoof.py          :: prueba del anti-spoof (fotos públicas temporales + webcam 8 s)
+```bash
+# Camara por defecto (indice 0), ventana interactiva
+python verificar.py
+
+# Camara especifica
+python verificar.py 1
+
+# Archivo de video
+python verificar.py video.mp4
+
+# Modo headless (sin ventana, guarda frames en datos/capturas/)
+python verificar.py video.mp4 --headless datos/capturas
 ```
 
-> **datos/ no se comparte ni se sube a ningún repositorio**: contiene la BD con los
-> vectores (dato biométrico) y las capturas del modo headless. Está en `.gitignore`;
-> al ejecutar el sistema se crea sola una BD nueva si no existe.
+Controles en ventana:
+- `Q` o `ESC`: Salir
 
-## Interfaz de puerta (verificar.py)
-Pantalla con **panel de retos** abajo (3 retos en orden: 1. giro izquierda, 2. giro derecha,
-3. parpadeo) con checkbox que pasa de `[ ]` a check verde al completar, **pausa de 1 s** entre
-retos, instrucción grande arriba del reto activo y **temporizador** de 10 s. Si se acaba el
-tiempo, se cancela el intento.
+### Registro de socios
 
-Al terminar, **mensaje final grande 3 s** con color según el motivo (cada uno es un código
-distinto en la tabla `accesos`):
+```bash
+# Con camara (5 capturas con ESPACIO, ESC cancela)
+python herramientas/registrar.py
 
-| Código en `accesos` | Pantalla | Color |
-|---|---|---|
-| `PERMITIDO` | `BIENVENIDO, <nombre>` (abre la puerta) | verde |
-| `DENEGADO_MEMBRESIA_VENCIDA` | `ACCESO DENEGADO / membresía vencida` | rojo |
-| `DENEGADO_NO_REGISTRADO` | `ACCESO DENEGADO / persona no registrada` | rojo |
-| `DENEGADO_SIN_PRUEBA_DE_VIDA` | `ACCESO DENEGADO / sin prueba de vida` | rojo |
-| `DENEGADO_FOTO` | `ACCESO DENEGADO / foto detectada` | rojo |
-| `DENEGADO_VIDEO` | `ACCESO DENEGADO / video detectado` | rojo |
-
-## Prueba de vida (anti foto/pantalla/video)
-En el motor (`nucleo/motor_verificacion.py`, usado por `verificar.py`) hay **DOS capas** de detección de vida:
-
-1. **Reto activo** (estado VIDA, panel de retos): girar a la izquierda, a la derecha
-   **y parpadear 1 vez** (EAR + blendshape eyeBlink con MediaPipe FaceLandmarker).
-   Si pasan 10 s sin completar los 3 -> `DENEGADO_SIN_PRUEBA_DE_VIDA`.
-
-   **Robustez del giro** (fix de falsos positivos): `giro_cabeza()` en una cara de frente
-   mide entre 0.39 y 0.67 según la persona, así que al entrar a VIDA se calibra el
-   frontal `g0` (mediana de los primeros 10 frames) y los retos se cumplen con un
-   **margen relativo** (`g < g0 - 0.12` / `g > g0 + 0.12`), el giro suavizado (EMA 0.30)
-   y **3 frames seguidos** cumpliendo la condición. En RECONOCER se acepta "de frente"
-   si `|giro - g0| <= 0.07` o la ventana fija 0.42-0.58. Constantes en `nucleo/motor_verificacion.py`:
-   `MARGEN_GIRO`, `FRAMES_RETO`, `VENTANA_CAL`, `FRENTE_TOL`, `SUAVIZADO`.
-
-2. **Anti-spoof pasivo** (MiniFASNetV2, cada 5 frames, promediando las últimas 3
-   ejecuciones; se rechaza solo tras `SPOOF_CONFIRM=2` chequeos seguidos con `score_real < 0.5`).
-   Decisión **foto vs video** (`decidir_spoof`):
-   - `s[0] >= s[2]` (clase impresa domina) -> `DENEGADO_FOTO` ("foto detectada"): foto impresa en papel
-   - si domina `s[2]` (replay de pantalla), se mide el **movimiento acumulado del rostro**
-     respecto al primer frame del intento (recorte 80x80 en gris con blur 5x5, mediana de las
-     últimas 8 muestras): `mov >= UMBRAL_MOV (8.0)` -> `DENEGADO_VIDEO` ("video detectado");
-     si no -> `DENEGADO_FOTO` ("foto detectada", foto estática en pantalla aunque tiemble la mano,
-     porque el blur absorbe la traslación pequeña). Sin historial aún -> VIDEO (conservador).
-   Constantes en `nucleo/motor_verificacion.py`: `UMBRAL_MOV`, `SPOOF_CONFIRM`, `VENTANA_SPOOF`.
-   - Modelo: `modelos/anti_spoof/minifasnet_v2.onnx` (índice 1 = real/viva)
-   - **Preprocesamiento CRÍTICO**: BGR float32 en rango **[0..255] SIN dividir entre 255**
-   - Umbral: `UMBRAL_SPOOF = 0.5` (en `nucleo/antispoof.py`)
-
-Luego, de frente (giro 0.42-0.58), compara el embedding contra la BD (umbral en
-`config.py`): `PERMITIDO` (verde, abre puerta 1 s) / `DENEGADO_NO_REGISTRADO` /
-`DENEGADO_MEMBRESIA_VENCIDA` (rojo). Todo queda en la tabla `accesos` (en `datos/`). Q sale.
-
-### Modo headless (pruebas sin ventana, p.ej. con un video grabado)
-```bat
-python verificar.py mi_video.mp4 --headless datos\capturas
-:: guarda un PNG por transición de estado en datos\capturas\ (o en DIR) y log en consola; al acabar imprime accesos
+# Desde archivo de foto
+python herramientas/registrar_foto.py
+# Pide: ruta_foto, nombre, fecha_vencimiento (AAAA-MM-DD)
 ```
-(La interfaz es la ventana de consola de `verificar.py`: panel de retos, óvalo guía, anillo de tiempo y mensaje final grande.)
 
-## Configuración (config.py, en la raíz)
-- `MOTOR = "auraface"` (cámbialo a `"sface"` para usar solo SFace; usa otra BD).
-- `UMBRALES = {"sface": 0.363, "auraface": 0.35}` (similitud coseno; calibrar con datos reales).
-- `RUTA_BD = datos/gymapp_facial_<motor>.db` y `RUTA_CAPTURAS = datos/capturas/` (relativas a la raíz vía `os.path`).
-- `RUTA_MODELOS = modelos/`, `CAMARA_INDICE`, `RESOLUCION`, `SONIDO_ACTIVO`.
-- `UMBRAL_EAR = 0.18`, `UMBRAL_BLINK = 0.5` (detección de parpadeo, en `nucleo/reconocimiento.py`).
+### Diagnostico y utilidades
 
-## Modelos y licencias
-- YuNet (`opencv/face_detection_yunet`): MIT (HF) / BSD-3-Clause (repo del autor). SFace (`opencv/face_recognition_sface`): Apache-2.0. Detalles en `licencias/LICENCIAS_MODELOS.md`.
-- AuraFace (`fal/AuraFace-v1`, archivo `glintr100.onnx` -> `modelos/auraface.onnx`):
-  licencia **apache-2.0**, uso comercial permitido (ver `licencias/auraface_readme.txt`).
-- `face_landmarker.task`: modelo oficial de MediaPipe (Google).
-
-## Reponer modelos (si se borran)
-Desde la raíz del proyecto:
-```bat
-venv\Scripts\python.exe herramientas\descargar_modelos.py
-venv\Scripts\python.exe herramientas\descargar_face_landmarker.py
-venv\Scripts\python.exe herramientas\descargar_anti_spoof.py
-venv\Scripts\python.exe herramientas\verificar_modelos.py   :: comprobar que cargan (TODO OK)
+```bash
+python herramientas/ver_bd.py              # Ver personas y accesos en BD
+python herramientas/prueba_camara.py       # Test camara + FPS
+python herramientas/listar_camaras.py      # Indices disponibles
+python herramientas/prueba_antispoof.py    # Test anti-spoof (fotos + webcam 8s)
+python herramientas/check_versiones.py     # Versiones de paquetes instalados
 ```
+## Configuracion (`config.py`)
+
+| Variable | Descripcion | Valor por defecto |
+|----------|-------------|-------------------|
+| `MOTOR` | Motor de embeddings: `"auraface"` o `"sface"` | `"auraface"` |
+| `UMBRALES` | Similitud coseno por motor | `{"sface": 0.363, "auraface": 0.35}` |
+| `CAMARA_INDICE` | Indice de camara (ver `listar_camaras.py`) | `0` |
+| `RESOLUCION` | Ancho, alto del frame | `(640, 480)` |
+| `RUTA_MODELOS` | Carpeta de modelos ONNX | `modelos/` |
+| `RUTA_BD` | Base de datos SQLite | `datos/gymapp_facial_<motor>.db` |
+| `RUTA_CAPTURAS` | Carpeta frames headless | `datos/capturas/` |
+| `UMBRAL_EAR` | Umbral Eye Aspect Ratio (parpadeo) | `0.18` |
+| `UMBRAL_BLINK` | Umbral blendshape eyeBlink | `0.5` |
+
+## Modelo de Datos (SQLite)
+
+**Tabla `personas`**
+- `id` INTEGER PK
+- `nombre` TEXT
+- `embedding` BLOB (vector float32 512-d, norma 1)
+- `vence` TEXT (AAAA-MM-DD)
+- `activo` INTEGER (0/1)
+
+**Tabla `accesos`**
+- `id` INTEGER PK
+- `persona_id` INTEGER (FK, NULL si no reconocido)
+- `fecha` TEXT ISO8601
+- `resultado` TEXT (codigos abajo)
+
+**Tabla `pruebas_vida`** (anti-spoof)
+- `id` INTEGER PK
+- `fecha` TEXT ISO8601
+- `resultado` TEXT
+- `score_real` REAL
+
+### Codigos de resultado en `accesos`
+
+| Codigo | Significado |
+|--------|-------------|
+| `PERMITIDO` | Acceso concedido, puerta abre 1s |
+| `DENEGADO_MEMBRESIA_VENCIDA` | Socio registrado pero membresia vencida |
+| `DENEGADO_NO_REGISTRADO` | Rostro no coincide con ningun socio |
+| `DENEGADO_SIN_PRUEBA_DE_VIDA` | Timeout en retos de vida (10s) |
+| `DENEGADO_FOTO` | Anti-spoof detecta foto impresa/pantalla estatica |
+| `DENEGADO_VIDEO` | Anti-spoof detecta video/replay en pantalla |
+
+## Prueba de Vida (Liveness Detection)
+
+Dos capas independientes:
+
+1. **Reto activo** (estado `VIDA`, 10s maximo):
+   - Giro a la izquierda (relativo a frontal calibrado)
+   - Giro a la derecha
+   - Parpadeo (EAR + blendshape MediaPipe)
+   - Cada reto requiere 3 frames consecutivos + pausa 1s
+
+2. **Anti-spoof pasivo** (MiniFASNetV2, cada 5 frames):
+   - Promedio ultimas 3 ejecuciones
+   - Rechaza tras 2 chequeos consecutivos con `score_real < 0.5`
+   - Clasifica: `real` (indice 1) vs `foto` (indice 0) vs `video` (indice 2)
+   - Decision foto/video: compara scores indices 0 y 2 + movimiento facial acumulado
+
+## Modelos y Licencias
+
+Todos los modelos tienen licencias permisivas (uso comercial permitido):
+
+| Modelo | Licencia | Fuente |
+|--------|----------|--------|
+| YuNet (detector) | MIT / BSD-3-Clause | OpenCV / Shiqi Yu |
+| SFace (alineador) | Apache-2.0 | OpenCV Zoo |
+| AuraFace (embedding) | Apache-2.0 | fal/AuraFace-v1 (HuggingFace) |
+| MediaPipe FaceLandmarker | Apache-2.0 | Google MediaPipe |
+| MiniFASNetV2 (anti-spoof) | Apache-2.0 | minivision-ai/Silent-Face-Anti-Spoofing |
+
+Ver `licencias/LICENCIAS_MODELOS.md` para detalle completo con URLs y textos literales.
+
+## Nota Importante: Datos Biometricos
+
+**La carpeta `datos/` NO se comparte ni se versiona.**
+
+- Contiene la base de datos SQLite con vectores de embeddings (dato biométrico sensible)
+- Contiene capturas del modo `--headless`
+- Esta en `.gitignore` explicitamente
+- Al ejecutar el sistema por primera vez, se crea una BD vacia automaticamente
+- Antes de cualquier entrega o comparticion, elimine la carpeta `datos/` completa
+
+## Licencia del Proyecto
+
+Ver archivo `LICENSE`. **Uso restringido: solo propositos academicos y evaluacion del proyecto de grado. Prohibido uso comercial, redistribucion o modificacion sin autorizacion expresa del autor.**
+
+## Autor
+
+Proyecto de grado — **Salomon Camargo Duran** — **UDI (Universidad de Investigacion y Desarrollo)** — **2026**
+
+Repositorio: https://github.com/Solomons16
+LinkedIn: https://www.linkedin.com/in/salom%C3%B3n-camargo-duran-586054456/

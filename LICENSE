@@ -1,0 +1,73 @@
+LICENCIA DE USO RESTRINGIDO — GYMAPP-FACE-RECOGNITION
+======================================================
+
+Titular de derechos: Salomon Camargo Duran
+Proyecto: GYMAPP-FACE-RECOGNITION (Proyecto de Grado)
+Institucion: UDI - Universidad de Investigacion y Desarrollo
+Fecha: 2026
+
+TERMINOS Y CONDICIONES
+----------------------
+
+1. PROPOSITO Y ALCANCE
+   Este software se entrega exclusivamente para fines academicos:
+   - Evaluacion del proyecto de grado por el tribunal academico
+   - Revision por docentes y pares del programa
+   - Archivo institucional de la universidad
+
+2. USO PERMITIDO
+   Se autoriza unicamente:
+   - Lectura y estudio del codigo fuente con fines educativos
+   - Ejecucion local para verificacion del funcionamiento del prototipo
+   - Citacion en trabajos academicos derivada (con atribución completa)
+
+3. RESTRICCIONES EXPRESAS
+   QUEDA EXPRESAMENTE PROHIBIDO:
+   a) Uso comercial, productivo o en entornos reales de control de acceso
+   b) Redistribucion total o parcial (copia, subida a otros repositorios, forks publicos)
+   c) Modificacion, adaptacion o creacion de obras derivadas
+   d) Ingenieria inversa, descompilacion o extraccion de modelos/algoritmos
+   e) Eliminacion o alteracion de avisos de copyright y esta licencia
+   f) Uso de los datos biométricos (embeddings) para fines distintos a la evaluacion
+
+4. DATOS BIOMETRICOS Y PRIVACIDAD
+   - El sistema almacena unicamente vectores matematicos (embeddings), nunca imagenes faciales
+   - La base de datos SQLite (`datos/gymapp_facial_*.db`) contiene datos personales sensibles
+   - Queda prohibido extraer, copiar o procesar dichos vectores fuera del contexto de evaluacion
+   - El autor no cede ningun derecho sobre datos biométricos generados durante pruebas
+
+5. MODELOS DE TERCEROS
+   Los modelos ONNX/TFLITE incluidos o descargados por scripts estan sujetos a sus licencias originales:
+   - YuNet: MIT / BSD-3-Clause
+   - SFace: Apache-2.0
+   - AuraFace: Apache-2.0
+   - MediaPipe FaceLandmarker: Apache-2.0
+   - MiniFASNetV2: Apache-2.0 (base original: minivision-ai)
+   Esta licencia NO modifica ni extiende los terminos de dichos modelos.
+
+6. EXENCION DE RESPONSABILIDAD
+   EL SOFTWARE SE ENTREGA "TAL CUAL" (AS IS), SIN GARANTIAS DE NINGUN TIPO,
+   EXPRESAS O IMPLICITAS, INCLUYENDO PERO NO LIMITADO A GARANTIAS DE
+   COMERCIABILIDAD, IDONEIDAD PARA UN PROPOSITO PARTICULAR Y NO INFRACCION.
+   EN NINGUN CASO EL AUTOR SERA RESPONSABLE POR RECLAMOS, DAÑOS U OTRAS
+   RESPONSABILIDADES, YA SEA EN ACCION CONTRACTUAL, EXTRACONTRACTUAL O DE OTRO TIPO,
+   DERIVADAS DEL USO O IMPOSIBILIDAD DE USO DEL SOFTWARE.
+
+7. VIGENCIA Y TERMINACION
+   Esta licencia es vigente indefinidamente. Cualquier incumplimiento de las
+   restricciones (clausula 3) termina automaticamente cualquier permiso concedido.
+
+8. LEY APLICABLE Y JURISDICCION
+   Se rige por las leyes de Colombia. Cualquier disputa se resoluera en los
+   tribunales competentes de Bucaramanga.
+
+9. CONTACTO PARA AUTORIZACIONES
+   Para cualquier uso fuera de lo permitido aqui, contactar al autor:
+   Salomon Camargo Duran
+   GitHub: https://github.com/Solomons16
+   LinkedIn: https://www.linkedin.com/in/salom%C3%B3n-camargo-duran-586054456/
+   UDI - Universidad de Investigacion y Desarrollo
+
+======================================================
+Copyright (c) 2026 Salomon Camargo Duran. Todos los derechos reservados.
+======================================================
