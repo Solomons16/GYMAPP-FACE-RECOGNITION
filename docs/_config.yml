@@ -1,0 +1,54 @@
+title: "GYMAPP-FACE-RECOGNITION"
+description: "Sistema de control de acceso facial para gimnasios con liveness detection y anti-spoofing pasivo. Proyecto de grado UDI 2026 - Semillero SIONT."
+author: "Salomon Camargo Duran"
+email: ""
+url: "https://solomons16.github.io"
+baseurl: "/GYMAPP-FACE-RECOGNITION"
+repository: "https://github.com/Solomons16/GYMAPP-FACE-RECOGNITION"
+license: "Uso académico restringido - Ver LICENSE"
+
+theme: jekyll-theme-cayman
+
+plugins:
+  - jekyll-relative-links
+  - jekyll-seo-tag
+  - jekyll-sitemap
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+  syntax_highlighter: rouge
+
+relative_links:
+  enabled: true
+  collections: true
+
+include:
+  - _pages
+
+exclude:
+  - README.md
+  - LICENSE
+  - .gitignore
+  - requirements.txt
+  - Gemfile
+  - Gemfile.lock
+  - node_modules
+  - vendor
+  - ".github"
+
+seo:
+  name: "GYMAPP-FACE-RECOGNITION"
+  type: "Project"
+  description: "Control de acceso facial con detección de vida y anti-spoofing para gimnasios"
+  author: "Salomon Camargo Duran"
+  url: "https://solomons16.github.io/GYMAPP-FACE-RECOGNITION/"
+  image: "/GYMAPP-FACE-RECOGNITION/assets/images/hero.png"
+  twitter:
+    username: ""
+  facebook:
+    app_id: ""
+    publisher: ""
+
+google_analytics: ""
